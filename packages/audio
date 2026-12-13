@@ -1,0 +1,6 @@
+# PulseAudio-compatible PipeWire stack and Waybar mixer
+pipewire
+pipewire-alsa
+pipewire-pulse
+wireplumber
+pulsemixer

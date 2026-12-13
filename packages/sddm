@@ -1,0 +1,4 @@
+# The bundled theme currently uses the Qt 5 greeter
+sddm
+qt5-declarative
+qt5-quickcontrols2

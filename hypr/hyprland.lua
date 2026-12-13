@@ -6,7 +6,18 @@ local terminal = "kitty"
 local fileManager = "kitty -e yazi"
 local menu = "rofi -show drun"
 local screenshot = [[sh -c 'grim -g "$(slurp -b 00000000 -s 00000000 -c 00000000 -w 0)" - | wl-copy']]
-local wallpaperSelect = os.getenv("HOME") .. "/.config/hypr/scripts/wallpaper.sh"
+local function xdgHome(variable, fallback)
+    local path = os.getenv(variable)
+    return path and path:sub(1, 1) == "/" and path or os.getenv("HOME") .. fallback
+end
+
+local wallpaperScript = xdgHome("XDG_CONFIG_HOME", "/.config") .. "/hypr/scripts/wallpaper.sh"
+local wallpaperSelect = "'" .. wallpaperScript:gsub("'", "'\\''") .. "'"
+local cursorDir = xdgHome("XDG_DATA_HOME", "/.local/share") .. "/yaretsuo-monochrome-rice/icons"
+local cursorPath = os.getenv("XCURSOR_PATH") or "~/.local/share/icons:~/.icons:/usr/share/icons:/usr/share/pixmaps"
+if not (":" .. cursorPath .. ":"):find(":" .. cursorDir .. ":", 1, true) then
+    hl.env("XCURSOR_PATH", cursorDir .. ":" .. cursorPath)
+end
 
 hl.env("GDK_BACKEND", "wayland,x11,*")
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")

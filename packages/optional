@@ -1,0 +1,15 @@
+# Additional tools, fonts, and optional JACK compatibility
+bash-completion
+fastfetch
+fzf
+git
+gnome-themes-extra
+libnotify
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+pipewire-jack
+ripgrep
+unzip
+woff2-font-awesome
+zoxide
