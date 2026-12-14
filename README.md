@@ -6,21 +6,18 @@ A minimalist, black-and-white Hyprland setup for Arch Linux with a CLI-first wor
 
 [Installation](#installation) · [Uninstallation](#uninstallation) · [Release notes](RELEASE_NOTES.md)
 
-## Getting started
+## Installation
 
-Use an existing Arch Linux installation with working graphics. By default, the installer requests all [62 original packages](packages/all) from commit `a0b8b7b` and deploys the user configuration and assets. The named profiles below are available for selective package installation.
+An existing Arch Linux installation is required.
 
-| Package profile | Contents |
-|---|---|
-| `all` | All 62 original packages in their original order |
-| `core` | Hyprland, Kitty, Waybar, Rofi, Mako, portals, themes, fonts and session utilities |
-| `desktop` | Yazi, file utilities, btop, udiskie, Qt appearance tools and NetworkManager CLI |
-| `media` | MPV, Swayimg and preview tools |
-| `audio` | PipeWire with PulseAudio compatibility and pulsemixer |
-| `sddm` | SDDM and the Qt 5 modules required by the bundled theme |
-| `optional` | Fastfetch, extra CLI utilities, fonts and PipeWire JACK compatibility |
-
-Review the `audio` and `optional` profiles before applying them to a system with an existing PulseAudio or JACK setup. Pacman handles package conflicts and prompts. The file rollback described below covers deployment only.
+```bash
+git clone https://github.com/yaretsuo/yaretsuo-monochrome-rice.git
+cd yaretsuo-monochrome-rice
+./install.sh
+sudo ./install.sh --system
+sudo systemctl enable NetworkManager sddm
+sudo reboot
+```
 
 ## Desktop
 
@@ -48,7 +45,7 @@ Kitty uses JetBrainsMono Nerd Font and disables saved window dimensions so new t
 
 ![Fastfetch and btop in side-by-side Kitty windows](screenshots/kitty.png)
 
-The [Fastfetch configuration](fastfetch/config.jsonc) pairs a white-and-gray Arch logo with Nerd Font icons, aligned diamond separators, and grayscale swatches. It detects system, session, hardware, and locale details at runtime.
+Fastfetch automatically selects the distribution logo and renders it in grayscale. The configuration uses Nerd Font icons, aligned diamond separators, and grayscale swatches. It shows system, session, hardware, and locale details and omits the date. [Fastfetch configuration](fastfetch/config.jsonc)
 
 Use Fastfetch from the `all` or `optional` package profile. Run `fastfetch` manually after installation, or run `fastfetch -c fastfetch/config.jsonc` from the checkout to preview it. The installer deploys the configuration to `$XDG_CONFIG_HOME/fastfetch/config.jsonc`, with `~/.config/fastfetch/config.jsonc` as the default. Terminal startup stays unchanged.
 
@@ -110,18 +107,15 @@ Use `sddm-greeter-qt6` for the Qt 6 preview when that binary is available. To in
 
 Optional animated [Dark space theme](https://addons.mozilla.org/en-US/firefox/addon/nicothin-space/) for Firefox.
 
-## Installation
+## Installer options
 
-From a checkout containing this update, preview the file and package plans as your normal user. Run the second command when you are ready to apply them.
+Run the user installer as your normal user. Use `--dry-run` to preview file and package plans.
 
 ```bash
 ./install.sh --dry-run
-./install.sh
 ```
 
-A user dry run prints the plans without writes or calls to pacman or sudo. A full install checks deployment conflicts and resolves the original 62 packages through pacman before invoking `sudo pacman -S --needed`. After pacman succeeds, it deploys the user configuration and assets. Shell startup files and personal wallpapers stay in place.
-
-The original list includes `linux`, `linux-firmware`, `grub` and `efibootmgr`. Pacman installs them as packages and runs its normal hooks. The installer does not run `grub-install`, regenerate the GRUB configuration, or change firmware boot entries. Package changes are outside the file rollback.
+A user dry run prints the plans without writes or calls to pacman or sudo. A full install checks deployment conflicts and resolves all 62 original packages through pacman before invoking `sudo pacman -S --needed`. After pacman succeeds, it deploys the user configuration and assets while preserving shell startup files and personal wallpapers. [Full package list](packages/all)
 
 To install configuration and assets using your existing packages, use the configuration-only mode.
 
@@ -137,15 +131,21 @@ For a package-only install, select the profiles you want.
 ./install.sh --packages core,desktop,media
 ```
 
-Use `./install.sh --packages all` for the full package list. Package-only commands leave user configuration and assets alone. Network and audio service activation remain under your control.
+| Package profile | Contents |
+|---|---|
+| `all` | All 62 original packages in their original order |
+| `core` | Hyprland, Kitty, Waybar, Rofi, Mako, portals, themes, fonts and session utilities |
+| `desktop` | Yazi, file utilities, btop, udiskie, Qt appearance tools and NetworkManager CLI |
+| `media` | MPV, Swayimg and preview tools |
+| `audio` | PipeWire with PulseAudio compatibility and pulsemixer |
+| `sddm` | SDDM and the Qt 5 modules required by the bundled theme |
+| `optional` | Fastfetch, extra CLI utilities, fonts and PipeWire JACK compatibility |
 
-### Upgrading
-
-From the updated checkout, rerun the configuration-only commands above with the same XDG paths. The dry run reports updates and conflicts. Move any edited managed file to a safe location before retrying, then merge the changes you want to keep. For checkouts installed before the manifest was introduced, follow [legacy migration](#migrate-a-legacy-installation).
+Use `./install.sh --packages all` to install the full package list in package-only mode. Review the `audio` and `optional` profiles before applying them to a system with an existing PulseAudio or JACK setup. Pacman handles package conflicts and prompts.
 
 ### Optional system profile
 
-The full installation includes the SDDM packages. To deploy the theme and system drop-in separately, run these commands from a trusted checkout:
+The full installation includes the SDDM packages. To preview and deploy the theme and system drop-in separately, run these commands from a trusted checkout.
 
 ```bash
 sudo ./install.sh --system --dry-run
@@ -154,7 +154,13 @@ sudo ./install.sh --system
 
 This profile installs the theme in `/usr/share/sddm/themes/yaretsuo-monochrome-theme/` and selects it through `/etc/sddm.conf.d/yaretsuo-monochrome-rice.conf`. It refuses to overwrite unmanaged or package-owned system files. The dry run queries local package ownership without making changes. Service activation and restarts are manual. Another SDDM configuration file may take precedence over the drop-in.
 
-To update a previously managed theme, run the same commands from the new checkout. The system profile keeps its own manifest, journal and backups in `/var/lib/yaretsuo-monochrome-rice`.
+## Upgrading
+
+From the updated checkout, run `./install.sh --configs-only --dry-run`, then `./install.sh --configs-only`, using the same XDG paths as before. The dry run reports updates and conflicts. Move any edited managed file to a safe location before retrying, then merge the changes you want to keep. For checkouts installed before the manifest was introduced, follow the legacy migration steps. [Legacy migration](#migrate-a-legacy-installation)
+
+To update a previously managed SDDM theme, rerun the system profile commands from the updated checkout. [Optional system profile](#optional-system-profile)
+
+## Recovery
 
 ### Paths and backups
 
@@ -168,7 +174,11 @@ Unset, empty and relative XDG values use the defaults. Use real directories for 
 
 Installation checks file conflicts before applying changes. Before replacing a different, pre-existing user file, it saves the original under `backups/<transaction>/config/` or `backups/<transaction>/data/` in the project state directory. Identical unmanaged files stay unmanaged. The manifest records SHA-256 digests and permission modes. Keep it with the original backups. Re-running the same deployment leaves matching files and earlier backups alone. An upgrade stops before changing files if a managed file has local edits. Move your edited copy aside before retrying, then merge the changes you want to keep.
 
-The journal is `journal.log` in the state directory. File changes roll back on command errors and catchable termination signals before the manifest is committed. An abrupt kill or power loss can leave a `.transaction.*` directory. The scripts stop if they find one. Review the journal and use the `before/` copies to reconcile interrupted file changes before moving the transaction aside and retrying with `--dry-run`. Backups and the journal are retained after uninstallation and may contain private configuration data. An altered inventory that removes a tracked path may require the checkout that installed it to perform removal.
+The system profile keeps its own manifest, journal and backups in `/var/lib/yaretsuo-monochrome-rice`.
+
+### Interrupted deployments
+
+The journal is `journal.log` in the state directory. Before the manifest is committed, command errors and catchable termination signals trigger rollback of deployed files only. An abrupt kill or power loss can leave a `.transaction.*` directory. The scripts stop if they find one. Review the journal and use the `before/` copies to reconcile interrupted file changes before moving the transaction aside and retrying with `--dry-run`. Backups and the journal are retained after uninstallation and may contain private configuration data. An altered inventory that removes a tracked path may require the checkout that installed it to perform removal.
 
 ## Uninstallation
 
