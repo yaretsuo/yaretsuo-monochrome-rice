@@ -1,8 +1,5 @@
-[manager]
+[mgr]
 cwd = { fg = "white", bold = true }
-
-hovered = { fg = "black", bg = "white", bold = true }
-preview_hovered = { fg = "black", bg = "white" }
 
 find_keyword = { fg = "black", bg = "white", bold = true }
 find_position = { fg = "white" }
@@ -11,25 +8,31 @@ marker_selected = { fg = "white", bold = true }
 marker_copied = { fg = "white" }
 marker_cut = { fg = "white" }
 
-tab_active = { fg = "black", bg = "white", bold = true }
-tab_inactive = { fg = "white" }
-
 border_symbol = "|"
 border_style = { fg = "white" }
 
+[indicator]
+current = { fg = "black", bg = "white", bold = true }
+preview = { fg = "black", bg = "white" }
+padding = { open = "█", close = "█" }
+
+[tabs]
+active = { fg = "black", bg = "white", bold = true }
+inactive = { fg = "white" }
+
+[mode]
+normal_main = { fg = "black", bg = "white", bold = true }
+normal_alt = { fg = "white", bg = "black" }
+select_main = { fg = "black", bg = "white", bold = true }
+select_alt = { fg = "white", bg = "black" }
+unset_main = { fg = "black", bg = "white", bold = true }
+unset_alt = { fg = "white", bg = "black" }
+
 [status]
-separator_open = ""
-separator_close = ""
-
-mode_normal = { fg = "black", bg = "white", bold = true }
-mode_select = { fg = "black", bg = "white", bold = true }
-mode_unset = { fg = "black", bg = "white", bold = true }
-
+sep_left = { open = "", close = "" }
+sep_right = { open = "", close = "" }
 progress_label = { fg = "white" }
 progress_normal = { fg = "white", bg = "black" }
-
-[preview]
-border = { fg = "white" }
 
 [filetype]
 rules = [

@@ -1,6 +1,6 @@
-[manager]
+[mgr]
 prepend_keymap = [
     { on = [ "D" ], run = "remove --permanently --force", desc = "Delete forever" },
     { on = [ "<Enter>" ], run = "open", desc = "Open the selected files" },
-    { on = [ "s" ], run = "search fd", desc = "Search files by name (fd)" }
+    { on = [ "s" ], run = "search --via=fd", desc = "Search files by name (fd)" }
 ]
