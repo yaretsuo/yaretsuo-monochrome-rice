@@ -1,11 +1,18 @@
 {
-  "$schema": "https://raw.githubusercontent.com/fastfetch-cli/fastfetch/2.72.0/doc/json_schema.json",
+  "$schema": "https://raw.githubusercontent.com/fastfetch-cli/fastfetch/2.40.4/doc/json_schema.json",
+  // Numeric SGR truecolor works in both Fastfetch 2.40.4 and 2.72.0.
   "logo": {
-    "type": "builtin",
-    "source": "arch2",
+    "type": "auto",
     "color": {
-      "1": "#f2f2f2",
-      "2": "#a5a5a5"
+      "1": "38;2;242;242;242",
+      "2": "38;2;165;165;165",
+      "3": "38;2;217;217;217",
+      "4": "38;2;130;130;130",
+      "5": "38;2;196;196;196",
+      "6": "38;2;107;107;107",
+      "7": "38;2;178;178;178",
+      "8": "38;2;153;153;153",
+      "9": "38;2;230;230;230"
     },
     "padding": {
       "top": 2,
@@ -16,10 +23,10 @@
   "display": {
     "brightColor": false,
     "color": {
-      "title": "#f0f0f0",
-      "keys": "#bebebe",
-      "separator": "#8f8f8f",
-      "output": "#f0f0f0"
+      "title": "38;2;240;240;240",
+      "keys": "38;2;190;190;190",
+      "separator": "38;2;143;143;143",
+      "output": "38;2;240;240;240"
     },
     "key": { "type": "both" },
     "separator": "  ⋄ ",
@@ -29,7 +36,7 @@
   },
   "modules": [
     { "type": "title", "format": "{user-name}" },
-    { "type": "custom", "format": "{##c7c7c7}────── {##969696}✦ ◇{#}" },
+    { "type": "custom", "format": "{#38;2;199;199;199}────── {#38;2;150;150;150}✦ ◇{#}" },
 
     // Pad labels to eight cells so the diamonds and values share fixed columns.
     { "type": "os", "key": "OS      ", "keyIcon": "" },
@@ -40,12 +47,6 @@
 
     "break",
     { "type": "uptime", "key": "Uptime  ", "keyIcon": "󰅐" },
-    {
-      "type": "datetime",
-      "key": "Date    ",
-      "keyIcon": "󰃭",
-      "format": "{year}-{month-pretty}-{day-pretty} {hour-pretty}:{minute-pretty}:{second-pretty}"
-    },
     {
       "type": "display",
       "key": "Display ",
@@ -63,28 +64,28 @@
       "type": "memory",
       "key": "RAM     ",
       "keyIcon": "󰘚",
-      "format": "{used} / {total}  {##a6a6a6}{percentage}{#}"
+      "format": "{used} / {total}  {#38;2;166;166;166}{percentage}{#}"
     },
     {
       "type": "swap",
       "key": "Swap    ",
       "keyIcon": "󰓡",
-      "format": "{used} / {total}  {##a6a6a6}{percentage}{#}"
+      "format": "{used} / {total}  {#38;2;166;166;166}{percentage}{#}"
     },
     {
       "type": "disk",
       "key": "Disk    ",
       "keyIcon": "󰋊",
-      "folders": ["/"],
-      "format": "{size-used} / {size-total}  {##a6a6a6}{size-percentage}{#}"
+      "folders": "/",
+      "format": "{size-used} / {size-total}  {#38;2;166;166;166}{size-percentage}{#}"
     },
 
     "break",
     { "type": "locale", "key": "Locale  ", "keyIcon": "󰗊" },
-    { "type": "custom", "format": "{##c7c7c7}────── {##969696}✦ ◇{#}" },
+    { "type": "custom", "format": "{#38;2;199;199;199}────── {#38;2;150;150;150}✦ ◇{#}" },
     {
       "type": "custom",
-      "format": "  {##575757}● {##6e6e6e}● {##858585}● {##9c9c9c}● {##b3b3b3}● {##cacaca}● {##e1e1e1}● {##f8f8f8}●{#}"
+      "format": "  {#38;2;87;87;87}● {#38;2;110;110;110}● {#38;2;133;133;133}● {#38;2;156;156;156}● {#38;2;179;179;179}● {#38;2;202;202;202}● {#38;2;225;225;225}● {#38;2;248;248;248}●{#}"
     }
   ]
 }
