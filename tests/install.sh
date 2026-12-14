@@ -293,6 +293,8 @@ same "$checkout/kitty/kitty.conf" "$XDG_CONFIG_HOME/kitty/kitty.conf"
 pass
 
 fixture 'selective package profiles and the administrator profile remain separate'
+install --packages core --dry-run
+grep -Eq '^Packages: (.* )?wl-clip-persist( |$)' "$case_root/output"
 install --packages core,desktop,media,audio,sddm,optional --dry-run
 grep -Fq 'hyprland' "$case_root/output"
 grep -Fq 'swayimg' "$case_root/output"
@@ -304,13 +306,14 @@ expect_failure 'requires an administrator' "$checkout/install.sh" --system
 expect_failure 'cannot be combined' "$checkout/install.sh" --configs-only --packages all
 pass
 
-fixture 'default resolves and installs the original 62 packages before deploying files'
+fixture 'default resolves and installs all 63 packages before deploying files'
 install --dry-run
 # SHA-256 of the names in a0b8b7b:install.sh, one package per line in original order.
 original_packages=bbcd4af33907c6e052d9b824c8bdefc66dee5029435f9528b11453c22aad63e2
 sed -n 's/^Packages: //p' "$case_root/output" | tr ' ' '\n' > "$case_root/plan"
-[[ $(wc -l < "$case_root/plan") == 62 ]]
-[[ $(sha256sum < "$case_root/plan") == "$original_packages  -" ]]
+[[ $(wc -l < "$case_root/plan") == 63 ]]
+grep -Fxq 'wl-clip-persist' "$case_root/plan"
+[[ $(grep -Fxv 'wl-clip-persist' "$case_root/plan" | sha256sum) == "$original_packages  -" ]]
 grep -Fxq "$(printf 'Install %q' "$XDG_CONFIG_HOME/fastfetch/config.jsonc")" "$case_root/output"
 absent "$XDG_CONFIG_HOME"
 absent "$XDG_DATA_HOME"

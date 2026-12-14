@@ -6,6 +6,17 @@ local terminal = "kitty"
 local fileManager = "kitty -e yazi"
 local menu = "rofi -show drun"
 local screenshot = [[sh -c 'grim -g "$(slurp -b 00000000 -s 00000000 -c 00000000 -w 0)" - | wl-copy']]
+local clipboardHistory = [[
+history=$(cliphist list) || exit 1
+[ -n "$history" ] || exit 0
+selection=$(printf '%s\n' "$history" | rofi -dmenu -no-custom -p ' ' -display-columns 2) || exit 0
+[ -n "$selection" ] || exit 0
+
+decoded=$(mktemp) || exit 1
+trap 'rm -f -- "$decoded"' EXIT
+trap 'exit 1' HUP INT TERM
+printf '%s\n' "$selection" | cliphist decode > "$decoded" && wl-copy < "$decoded"
+]]
 local function xdgHome(variable, fallback)
     local path = os.getenv(variable)
     return path and path:sub(1, 1) == "/" and path or os.getenv("HOME") .. fallback
@@ -43,6 +54,12 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("cliphist wipe")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
+    hl.exec_cmd([[
+command -v wl-clip-persist >/dev/null || exit 0
+[ -n "${XDG_RUNTIME_DIR:-}" ] || exit 0
+pgrep -u "$(id -u)" -x wl-clip-persist >/dev/null && exit 0
+exec flock -n -E 0 -F -- "$XDG_RUNTIME_DIR/yaretsuo-monochrome-rice-wl-clip-persist.lock" wl-clip-persist --clipboard regular
+]])
 end)
 
 hl.config({
@@ -91,7 +108,7 @@ hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 9, bezier = "s
 hl.bind("SUPER + Q", hl.dsp.exec_cmd(terminal))
 hl.bind("SUPER + E", hl.dsp.exec_cmd(fileManager))
 hl.bind("SUPER + S", hl.dsp.exec_cmd(screenshot))
-hl.bind("SUPER + V", hl.dsp.exec_cmd("cliphist list | rofi -dmenu -p ' ' -display-columns 2 | cliphist decode | wl-copy"))
+hl.bind("SUPER + V", hl.dsp.exec_cmd(clipboardHistory))
 hl.bind("SUPER + Z", hl.dsp.exec_cmd("kitty -e btop"))
 hl.bind("SUPER + SUPER_L", hl.dsp.exec_cmd("pkill rofi || " .. menu), { release = true })
 hl.bind("SUPER + W", hl.dsp.exec_cmd(wallpaperSelect))

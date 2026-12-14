@@ -39,6 +39,8 @@ sudo reboot
 
 The desktop uses the [Bibata-Modern-Ice cursor](https://github.com/ful1e5/Bibata_Cursor), the [Orchis GTK theme](https://github.com/vinceliuice/Orchis-theme), and [Papirus icons](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme).
 
+Hyprland starts `wl-clip-persist --clipboard regular` when available so you can paste after closing the source application. Cliphist records text and images during the session and clears its history at login. Press SUPER + V to restore an entry, or Esc to keep the current clipboard.
+
 ### Kitty and Fastfetch
 
 Kitty uses JetBrainsMono Nerd Font and disables saved window dimensions so new terminals tile correctly in Dwindle.
@@ -115,7 +117,7 @@ Run the user installer as your normal user. Use `--dry-run` to preview file and 
 ./install.sh --dry-run
 ```
 
-A user dry run prints the plans without writes or calls to pacman or sudo. A full install checks deployment conflicts and resolves all 62 original packages through pacman before invoking `sudo pacman -S --needed`. After pacman succeeds, it deploys the user configuration and assets while preserving shell startup files and personal wallpapers. [Full package list](packages/all)
+A user dry run prints the plans without writes or calls to pacman or sudo. A full install checks deployment conflicts and resolves all 63 packages through pacman before invoking `sudo pacman -S --needed`. After pacman succeeds, it deploys the user configuration and assets while preserving shell startup files and personal wallpapers. [Full package list](packages/all)
 
 To install configuration and assets using your existing packages, use the configuration-only mode.
 
@@ -123,6 +125,8 @@ To install configuration and assets using your existing packages, use the config
 ./install.sh --configs-only --dry-run
 ./install.sh --configs-only
 ```
+
+If `wl-clip-persist` is missing, Hyprland skips that startup command and Cliphist history remains available with its usual dependencies.
 
 For a package-only install, select the profiles you want.
 
@@ -133,8 +137,8 @@ For a package-only install, select the profiles you want.
 
 | Package profile | Contents |
 |---|---|
-| `all` | All 62 original packages in their original order |
-| `core` | Hyprland, Kitty, Waybar, Rofi, Mako, portals, themes, fonts and session utilities |
+| `all` | 63 packages, including the 62 original packages in their original order |
+| `core` | Hyprland, Kitty, Waybar, Rofi, Mako, portals, themes, fonts and session utilities including `wl-clip-persist` |
 | `desktop` | Yazi, file utilities, btop, udiskie, Qt appearance tools and NetworkManager CLI |
 | `media` | MPV, Swayimg and preview tools |
 | `audio` | PipeWire with PulseAudio compatibility and pulsemixer |

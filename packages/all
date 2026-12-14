@@ -1,4 +1,4 @@
-# Original install.sh dependency order at a0b8b7b
+# Original install.sh dependency order at a0b8b7b, with wl-clip-persist added
 base
 linux
 linux-firmware
@@ -46,6 +46,7 @@ grim
 slurp
 wl-clipboard
 cliphist
+wl-clip-persist
 awww
 imagemagick
 pulsemixer

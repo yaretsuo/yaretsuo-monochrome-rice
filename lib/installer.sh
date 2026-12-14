@@ -22,7 +22,7 @@ usage() {
         printf '       ./install.sh --configs-only [--dry-run]\n'
         printf '       ./install.sh --packages PROFILE[,PROFILE...] [--dry-run]\n'
         printf 'Package profiles: all core desktop media audio sddm optional\n'
-        printf 'Default: install all original packages and deploy user configuration and assets.\n'
+        printf 'Default: install the full package profile and deploy user configuration and assets.\n'
     else
         printf 'Default: remove unchanged user files recorded in the manifest and restore originals.\n'
     fi
