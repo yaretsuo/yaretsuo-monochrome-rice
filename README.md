@@ -4,7 +4,7 @@ A minimalist, black-and-white Hyprland setup for Arch Linux with a CLI-first wor
 
 ![Hyprland desktop with Waybar and the Earth wallpaper](screenshots/desktop.png)
 
-[Installation](#installation) · [Uninstallation](#uninstallation) · [Release notes](RELEASE_NOTES.md)
+[Installation](#installation) · [Uninstallation](#uninstallation)
 
 ## Installation
 
