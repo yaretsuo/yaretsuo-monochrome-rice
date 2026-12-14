@@ -89,11 +89,11 @@ MPV uses ModernX playback controls. Mako uses dark notifications with a thin whi
 
 Press SUPER + W to choose a bundled wallpaper or an image from `~/Pictures`. If both folders contain a file with the same name, the copy in `~/Pictures` takes precedence.
 
-### SDDM Dark Glass
+### SDDM Monochrome Abstract
 
-Dark Glass pairs a monochrome mountain wallpaper with a frosted sign-in panel, JetBrains Mono, and a 24-hour clock with the date. The greeter includes password visibility, a session picker, keyboard navigation, sign-in feedback, and restart and shutdown controls. The theme embeds a preblurred background for the panel and uses the existing package set.
+Monochrome Abstract pairs a monochrome abstract wave background with a minimalist, borderless login interface. It uses JetBrainsMono Nerd Font for the large 24-hour clock and date, with session, keyboard layout, and power controls along the bottom. The theme supports Qt 5 and Qt 6.
 
-![SDDM Dark Glass greeter with a frosted sign-in panel over a monochrome mountain landscape](screenshots/sddm.png)
+![SDDM greeter with an Arch Linux logo, a large clock, and a borderless sign-in form over black-and-white waves](screenshots/sddm.png)
 
 From a graphical session with X11 or XWayland, preview the checkout's theme as your normal user. The preview closes after 30 seconds. Login and power actions are disabled in [SDDM test mode](https://github.com/sddm/sddm/wiki/Theming#testing), and the SDDM service keeps running as before.
 
