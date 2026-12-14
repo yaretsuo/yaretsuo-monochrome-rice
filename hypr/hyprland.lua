@@ -63,6 +63,9 @@ exec flock -n -E 0 -F -- "$XDG_RUNTIME_DIR/yaretsuo-monochrome-rice-wl-clip-pers
 end)
 
 hl.config({
+    render = {
+        cm_auto_hdr = 0,
+    },
     input = {
         kb_layout = "us",
         kb_options = "grp:alt_shift_toggle",

@@ -23,6 +23,8 @@ sudo reboot
 
 ### Hyprland
 
+Hyprland uses SDR by default, with color management enabled and automatic HDR switching disabled (`render.cm_auto_hdr = 0`). To opt in on a supported display, set `cm = "hdr"` in its `hl.monitor` rule. [Hyprland documentation on colors and colorspaces](https://wiki.hypr.land/0.57.0/configuring/core/monitors/colors/)
+
 | Action | Bind |
 | --- | --- |
 | Terminal | SUPER + Q |
