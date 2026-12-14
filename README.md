@@ -43,7 +43,7 @@ The desktop uses the [Bibata-Modern-Ice cursor](https://github.com/ful1e5/Bibata
 
 Kitty uses JetBrainsMono Nerd Font and disables saved window dimensions so new terminals tile correctly in Dwindle.
 
-![Fastfetch and btop in side-by-side Kitty windows](screenshots/kitty.png)
+![Fastfetch and btop in side-by-side Kitty windows](screenshots/kitty-fastfetch.png)
 
 Fastfetch automatically selects the distribution logo and renders it in grayscale. The configuration uses Nerd Font icons, aligned diamond separators, and grayscale swatches. It shows system, session, hardware, and locale details and omits the date. [Fastfetch configuration](fastfetch/config.jsonc)
 
