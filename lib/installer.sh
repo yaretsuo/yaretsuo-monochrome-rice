@@ -126,7 +126,7 @@ inventory() {
         return
     fi
 
-    for file in hypr/hyprland.lua hypr/scripts/wallpaper.sh kitty/kitty.conf mako/config \
+    for file in fastfetch/config.jsonc hypr/hyprland.lua hypr/scripts/wallpaper.sh kitty/kitty.conf mako/config \
         mpv/mpv.conf mpv/scripts/modernx.lua mpv/fonts/Material-Design-Iconic-Font.ttf \
         qt5ct/qt5ct.conf qt5ct/colors/Blackout.conf qt6ct/qt6ct.conf qt6ct/colors/Blackout.conf \
         rofi/config.rasi rofi/theme.rasi swayimg/init.lua waybar/config waybar/style.css \

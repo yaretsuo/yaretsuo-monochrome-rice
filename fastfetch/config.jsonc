@@ -1,0 +1,90 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fastfetch-cli/fastfetch/2.72.0/doc/json_schema.json",
+  "logo": {
+    "type": "builtin",
+    "source": "arch2",
+    "color": {
+      "1": "#f2f2f2",
+      "2": "#a5a5a5"
+    },
+    "padding": {
+      "top": 2,
+      "left": 2,
+      "right": 3
+    }
+  },
+  "display": {
+    "brightColor": false,
+    "color": {
+      "title": "#f0f0f0",
+      "keys": "#bebebe",
+      "separator": "#8f8f8f",
+      "output": "#f0f0f0"
+    },
+    "key": { "type": "both" },
+    "separator": "  ⋄ ",
+    "percent": {
+      "type": ["num"]
+    }
+  },
+  "modules": [
+    { "type": "title", "format": "{user-name}" },
+    { "type": "custom", "format": "{##c7c7c7}────── {##969696}✦ ◇{#}" },
+
+    // Pad labels to eight cells so the diamonds and values share fixed columns.
+    { "type": "os", "key": "OS      ", "keyIcon": "" },
+    { "type": "kernel", "key": "Kernel  ", "keyIcon": "" },
+    { "type": "packages", "key": "Packages", "keyIcon": "" },
+    { "type": "shell", "key": "Shell   ", "keyIcon": "" },
+    { "type": "terminal", "key": "Terminal", "keyIcon": "" },
+
+    "break",
+    { "type": "uptime", "key": "Uptime  ", "keyIcon": "󰅐" },
+    {
+      "type": "datetime",
+      "key": "Date    ",
+      "keyIcon": "󰃭",
+      "format": "{year}-{month-pretty}-{day-pretty} {hour-pretty}:{minute-pretty}:{second-pretty}"
+    },
+    {
+      "type": "display",
+      "key": "Display ",
+      "keyIcon": "󰍹",
+      "format": "{width}x{height}{?inch} in {inch}\"{?}{?refresh-rate}, {refresh-rate} Hz{?}{?type} [{type}]{?}"
+    },
+    { "type": "wm", "key": "WM      ", "keyIcon": "󰖲" },
+
+    "break",
+    { "type": "host", "key": "Device  ", "keyIcon": "󰌢" },
+    { "type": "bios", "key": "BIOS    ", "keyIcon": "", "format": "{version}" },
+    { "type": "cpu", "key": "CPU     ", "keyIcon": "󰍛", "format": "{name:-34}" },
+    { "type": "gpu", "key": "GPU     ", "keyIcon": "󰢮", "format": "{name:-34}" },
+    {
+      "type": "memory",
+      "key": "RAM     ",
+      "keyIcon": "󰘚",
+      "format": "{used} / {total}  {##a6a6a6}{percentage}{#}"
+    },
+    {
+      "type": "swap",
+      "key": "Swap    ",
+      "keyIcon": "󰓡",
+      "format": "{used} / {total}  {##a6a6a6}{percentage}{#}"
+    },
+    {
+      "type": "disk",
+      "key": "Disk    ",
+      "keyIcon": "󰋊",
+      "folders": ["/"],
+      "format": "{size-used} / {size-total}  {##a6a6a6}{size-percentage}{#}"
+    },
+
+    "break",
+    { "type": "locale", "key": "Locale  ", "keyIcon": "󰗊" },
+    { "type": "custom", "format": "{##c7c7c7}────── {##969696}✦ ◇{#}" },
+    {
+      "type": "custom",
+      "format": "  {##575757}● {##6e6e6e}● {##858585}● {##9c9c9c}● {##b3b3b3}● {##cacaca}● {##e1e1e1}● {##f8f8f8}●{#}"
+    }
+  ]
+}
