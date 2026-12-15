@@ -39,9 +39,15 @@ Hyprland uses SDR by default, with color management enabled and automatic HDR sw
 | Switch workspace | SUPER + 1–5 |
 | Move or resize a window | SUPER + left or right mouse button |
 
-The desktop uses the [Bibata-Modern-Ice cursor](https://github.com/ful1e5/Bibata_Cursor), the [Orchis GTK theme](https://github.com/vinceliuice/Orchis-theme), and [Papirus icons](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme).
+The desktop uses Orchis-Monochrome for GTK, Papirus-Dark icons and the Bibata-Modern-Ice cursor. [Orchis upstream](https://github.com/vinceliuice/Orchis-theme) · [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) · [Bibata](https://github.com/ful1e5/Bibata_Cursor)
 
 Hyprland starts `wl-clip-persist --clipboard regular` when available so you can paste after closing the source application. Cliphist records text and images during the session and clears its history at login. Press SUPER + V to restore an entry, or Esc to keep the current clipboard.
+
+### GTK
+
+The user installer deploys the complete, ready-to-use Orchis-Monochrome theme to `${XDG_DATA_HOME:-$HOME/.local/share}/themes/Orchis-Monochrome/` and manages `gtk-3.0/settings.ini` and `gtk-4.0/settings.ini` under `${XDG_CONFIG_HOME:-$HOME/.config}`. Both request Orchis-Monochrome and Papirus-Dark. Hyprland sets `GTK_THEME` for its session. The installer and Hyprland preserve the persistent GSettings GTK theme, icon theme and color scheme selections. Wayland GTK apps can take their icon theme from the desktop settings provider, so an existing Papirus-Dark selection continues to work and other desktop choices can take precedence over `settings.ini`. Libadwaita apps can keep their own styling and color-scheme preferences. The rice installs no global GTK CSS overrides.
+
+The bundle comes from Orchis-Grey-Dark at upstream commit `a4c48a425e63808345e824495964bd9c2f462e04`, built with `-t grey -c dark -s standard --tweaks black`. The built theme, GPL-3.0 license, copyright notices and corresponding source are included. Installation needs no theme build or download. The package list still includes `orchis-theme`. [Provenance and local changes](themes/README.md)
 
 ### Kitty and Fastfetch
 
@@ -185,6 +191,8 @@ This profile installs the theme in `/usr/share/sddm/themes/yaretsuo-monochrome-t
 
 From the updated checkout, run `./install.sh --configs-only --dry-run`, then `./install.sh --configs-only`, using the same XDG paths as before. The dry run reports updates and conflicts. Move any edited managed file to a safe location before retrying, then merge the changes you want to keep. For checkouts installed before the manifest was introduced, follow the legacy migration steps. [Legacy migration](#migrate-a-legacy-installation)
 
+When a bundled GTK file is renamed or dropped, the upgrade removes its unchanged managed copy or restores the original file if there is a backup. Resolve any local edits to retiring files before upgrading. A change that reuses a file path as a directory or vice versa is reported as a conflict. Existing manifests work with the same deployment roots.
+
 To update a previously managed SDDM theme, rerun the system profile commands from the updated checkout. [Optional system profile](#optional-system-profile)
 
 ## Recovery
@@ -195,6 +203,7 @@ To update a previously managed SDDM theme, rerun the system profile commands fro
 |---|---|---|
 | Application configuration | `$XDG_CONFIG_HOME` | `~/.config` |
 | Bundled wallpapers and cursor files | `$XDG_DATA_HOME/yaretsuo-monochrome-rice` | `~/.local/share` |
+| Bundled GTK theme | `$XDG_DATA_HOME/themes/Orchis-Monochrome` | `~/.local/share` |
 | Manifest, journal and backups | `$XDG_STATE_HOME/yaretsuo-monochrome-rice` | `~/.local/state` |
 
 Unset, empty and relative XDG values use the defaults. Use real directories for the deployment roots. The scripts reject symlinks in managed paths and their parent directories. The project state directory is private and must have mode `0700`. Keep the same effective XDG paths for installation, upgrades and removal. For cursor discovery by XCursor clients, choose a data path without a colon, which XCursor treats as a list separator.
@@ -205,7 +214,7 @@ The system profile keeps its own manifest, journal and backups in `/var/lib/yare
 
 ### Interrupted deployments
 
-The journal is `journal.log` in the state directory. Before the manifest is committed, command errors and catchable termination signals trigger rollback of deployed files only. An abrupt kill or power loss can leave a `.transaction.*` directory. The scripts stop if they find one. Review the journal and use the `before/` copies to reconcile interrupted file changes before moving the transaction aside and retrying with `--dry-run`. Backups and the journal are retained after uninstallation and may contain private configuration data. An altered inventory that removes a tracked path may require the checkout that installed it to perform removal.
+The journal is `journal.log` in the state directory. Before the manifest is committed, command errors and catchable termination signals trigger rollback of deployed files only. An abrupt kill or power loss can leave a `.transaction.*` directory. The scripts stop if they find one. Review the journal and use the `before/` copies to reconcile interrupted file changes before moving the transaction aside and retrying with `--dry-run`. Backups and the journal are retained after uninstallation and may contain private configuration data. Removing tracked paths outside the bundled GTK theme from the installer inventory may require the checkout that originally deployed them.
 
 ## Uninstallation
 
@@ -215,6 +224,8 @@ The journal is `journal.log` in the state directory. Before the manifest is comm
 ```
 
 Uninstallation removes unchanged files recorded in the manifest and restores their original backups where present. It also restores a backup if its destination is missing. It keeps edited files and symlink conflicts, reports them with a nonzero exit status and proceeds with independent files. To recover the original behind an edited file, move the edited copy to a safe location, review the restore with `--dry-run` and rerun the uninstaller. Application directories, personal files and packages are kept.
+
+Uninstallation restores previous GTK settings files from their backups. If you selected Orchis-Monochrome in GSettings, select your previous theme before uninstalling. When the current value can be read, the uninstaller stops before removing a GTK stylesheet that choice still needs. The dry run prints this check without querying GSettings, since a query can create runtime files. The uninstaller also reports readable GTK settings or Hyprland configurations that will remain and explicitly reference the theme. Restart Hyprland and GTK apps to pick up the restored settings.
 
 Remove the optional SDDM profile separately with `sudo ./uninstall.sh --system --dry-run` and then `sudo ./uninstall.sh --system`.
 

@@ -36,6 +36,7 @@ fixture() {
     export XDG_CONFIG_HOME="$case_root/config"
     export XDG_DATA_HOME="$case_root/data"
     export XDG_STATE_HOME="$case_root/state"
+    export GSETTINGS_BACKEND=memory
     data="$XDG_DATA_HOME/$PROJECT"
     state="$XDG_STATE_HOME/$PROJECT"
     manifest="$state/manifest"
@@ -43,10 +44,12 @@ fixture() {
     # Isolate all tests from the real checkout and make privileged tools fail
     # immediately if a deployment tries to invoke them.
     local path
-    for path in install.sh uninstall.sh lib packages fastfetch hypr kitty mako mpv qt5ct qt6ct rofi swayimg waybar yazi \
+    for path in install.sh uninstall.sh lib packages fastfetch gtk-3.0 gtk-4.0 hypr kitty mako mpv qt5ct qt6ct rofi swayimg waybar yazi \
         Bibata-Modern-Ice default Pictures sddm.conf yaretsuo-monochrome-theme; do
         cp -a -- "$REPO/$path" "$checkout/"
     done
+    mkdir "$checkout/themes"
+    cp -a -- "$REPO/themes/Orchis-Monochrome" "$checkout/themes/"
     mkdir "$case_root/bin"
     cat > "$case_root/bin/forbidden" <<'STUB'
 #!/usr/bin/env bash
@@ -445,5 +448,202 @@ STUB
 else
     printf 'skip - administrator profile requires bubblewrap and SDDM mount points\n'
 fi
+
+fixture 'bundled GTK installs all files and settings under custom XDG roots'
+export XDG_CONFIG_HOME="$case_root/app config" XDG_DATA_HOME="$case_root/app data" XDG_STATE_HOME="$case_root/app state"
+theme="$XDG_DATA_HOME/themes/Orchis-Monochrome"
+deploy --dry-run
+grep -Fxq "$(printf 'Install %q' "$theme/gtk-3.0/gtk.css")" "$case_root/output"
+absent "$XDG_DATA_HOME"
+absent "$XDG_CONFIG_HOME"
+absent "$XDG_STATE_HOME"
+deploy
+diff -qr --no-dereference "$checkout/themes/Orchis-Monochrome" "$theme"
+[[ -z $(find "$theme" ! -type d ! -type f -print) ]]
+for gtk in gtk-3.0 gtk-4.0; do
+    same "$checkout/$gtk/settings.ini" "$XDG_CONFIG_HOME/$gtk/settings.ini"
+    grep -Fxq 'gtk-theme-name=Orchis-Monochrome' "$XDG_CONFIG_HOME/$gtk/settings.ini"
+    grep -Fxq 'gtk-icon-theme-name=Papirus-Dark' "$XDG_CONFIG_HOME/$gtk/settings.ini"
+done
+grep -Fq 'hl.env("GTK_THEME", "Orchis-Monochrome")' "$XDG_CONFIG_HOME/hypr/hyprland.lua"
+if grep -Eq 'Orchis-Dark|gsettings set .* (gtk-theme|icon-theme|color-scheme) ' "$XDG_CONFIG_HOME/hypr/hyprland.lua"; then
+    fail 'Hyprland writes persistent GTK settings or selects the old theme'
+fi
+absent "$HOME/.local/share"
+absent "$HOME/.config"
+absent "$XDG_CONFIG_HOME/gtk-4.0/gtk.css"
+absent "$XDG_CONFIG_HOME/gtk-4.0/gtk-dark.css"
+absent "$XDG_CONFIG_HOME/gtk-4.0/assets"
+remove --dry-run
+grep -Fxq "$(printf 'Remove %q' "$theme/gtk-4.0/gtk.css")" "$case_root/output"
+same "$checkout/gtk-4.0/settings.ini" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+remove
+absent "$XDG_CONFIG_HOME/gtk-3.0/settings.ini"
+absent "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+[[ -z $(find "$theme" -type f -print) ]]
+pass
+
+fixture 'GTK reinstall and removal preserve user themes and restore original settings'
+theme="$XDG_DATA_HOME/themes/Orchis-Monochrome"
+mkdir -p "$theme/gtk-4.0" "$XDG_DATA_HOME/themes/MyTheme" "$XDG_CONFIG_HOME"/gtk-{3,4}.0
+printf 'personal theme CSS\n' > "$theme/gtk-4.0/gtk.css"
+printf 'personal extra\n' > "$theme/personal.css"
+printf 'other theme\n' > "$XDG_DATA_HOME/themes/MyTheme/index.theme"
+cp "$checkout/themes/Orchis-Monochrome/COPYING" "$theme/COPYING"
+for gtk in gtk-3.0 gtk-4.0; do
+    printf '[Settings]\ngtk-theme-name=MyTheme\n' > "$XDG_CONFIG_HOME/$gtk/settings.ini"
+    chmod 640 "$XDG_CONFIG_HOME/$gtk/settings.ini"
+    touch -t 202412131200 "$XDG_CONFIG_HOME/$gtk/settings.ini"
+done
+cp -p "$XDG_CONFIG_HOME/gtk-3.0/settings.ini" "$case_root/gtk-original"
+printf '/* personal CSS */\n' > "$XDG_CONFIG_HOME/gtk-4.0/gtk.css"
+deploy
+before=$(stat -c '%i %y' "$manifest" "$theme/gtk-4.0/gtk.css" "$XDG_CONFIG_HOME"/gtk-{3,4}.0/settings.ini "$state/journal.log")
+deploy
+[[ $before == "$(stat -c '%i %y' "$manifest" "$theme/gtk-4.0/gtk.css" "$XDG_CONFIG_HOME"/gtk-{3,4}.0/settings.ini "$state/journal.log")" ]]
+[[ $(find "$state/backups" -type f | wc -l) == 3 ]]
+rm "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+remove
+for gtk in gtk-3.0 gtk-4.0; do
+    same "$case_root/gtk-original" "$XDG_CONFIG_HOME/$gtk/settings.ini"
+    [[ $(stat -c '%a:%Y' "$case_root/gtk-original") == "$(stat -c '%a:%Y' "$XDG_CONFIG_HOME/$gtk/settings.ini")" ]]
+done
+same "$checkout/themes/Orchis-Monochrome/COPYING" "$theme/COPYING"
+[[ $(cat "$theme/gtk-4.0/gtk.css") == 'personal theme CSS' ]]
+[[ $(cat "$theme/personal.css") == 'personal extra' ]]
+[[ $(cat "$XDG_DATA_HOME/themes/MyTheme/index.theme") == 'other theme' ]]
+[[ $(cat "$XDG_CONFIG_HOME/gtk-4.0/gtk.css") == '/* personal CSS */' ]]
+test ! -e "$theme/index.theme"
+pass
+
+fixture 'GTK update retires renamed and removed paths while restoring pre-existing files'
+src="$checkout/themes/Orchis-Monochrome/gtk-3.0/assets"
+theme="$XDG_DATA_HOME/themes/Orchis-Monochrome"
+assets="$theme/gtk-3.0/assets"
+mkdir -p "$assets"
+printf 'personal\n' > "$assets/retired.svg"
+printf 'bundled\n' > "$src/retired.svg"
+printf 'move me\n' > "$src/old@2.svg"
+deploy
+mv "$src/old@2.svg" "$src/new@2.svg"
+rm "$src/retired.svg"
+deploy --dry-run
+grep -Fxq "$(printf 'Remove %q' "$assets/old@2.svg")" "$case_root/output"
+grep -Fxq "$(printf 'Restore %q' "$assets/retired.svg")" "$case_root/output"
+same "$src/new@2.svg" "$assets/old@2.svg"
+absent "$assets/new@2.svg"
+printf 'locally modified\n' > "$assets/old@2.svg"
+expect_failure 'Preserving modified file' "$checkout/install.sh" --configs-only
+[[ $(cat "$assets/old@2.svg") == 'locally modified' ]]
+absent "$assets/new@2.svg"
+cp "$src/new@2.svg" "$assets/old@2.svg"
+deploy
+absent "$assets/old@2.svg"
+same "$src/new@2.svg" "$assets/new@2.svg"
+[[ $(cat "$assets/retired.svg") == personal ]]
+mv "$checkout/themes/Orchis-Monochrome" "$case_root/missing-from-checkout"
+remove
+absent "$assets/new@2.svg"
+[[ $(cat "$assets/retired.svg") == personal ]]
+pass
+
+fixture 'failed GTK update and uninstall roll back settings and retired files'
+src="$checkout/themes/Orchis-Monochrome/gtk-4.0"
+theme="$XDG_DATA_HOME/themes/Orchis-Monochrome"
+printf 'old asset\n' > "$src/assets/retired.svg"
+mkdir -p "$XDG_CONFIG_HOME/gtk-4.0"
+printf '[Settings]\ngtk-theme-name=Breeze\n' > "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+deploy
+cp "$manifest" "$case_root/original-manifest"
+cp "$checkout/gtk-4.0/settings.ini" "$case_root/installed-settings"
+mv "$src/assets/retired.svg" "$src/assets/new.svg"
+printf '# changes\n' >> "$checkout/gtk-4.0/settings.ini"
+export TEST_FAIL_COMMIT="$manifest"
+cat > "$case_root/bin/mv" <<'STUB'
+#!/usr/bin/env bash
+if [[ ${*: -1} == "$TEST_FAIL_COMMIT" ]]; then
+    printf 'injected commit failure\n' >&2
+    exit 88
+fi
+exec /usr/bin/mv "$@"
+STUB
+chmod +x "$case_root/bin/mv"
+expect_failure 'injected commit failure' "$checkout/install.sh" --configs-only
+same "$case_root/original-manifest" "$manifest"
+same "$case_root/installed-settings" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+same "$src/assets/new.svg" "$theme/gtk-4.0/assets/retired.svg"
+absent "$theme/gtk-4.0/assets/new.svg"
+expect_failure 'injected commit failure' "$checkout/uninstall.sh"
+same "$case_root/original-manifest" "$manifest"
+same "$case_root/installed-settings" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+same "$src/gtk.css" "$theme/gtk-4.0/gtk.css"
+same "$src/assets/new.svg" "$theme/gtk-4.0/assets/retired.svg"
+rm "$case_root/bin/mv"
+deploy
+remove
+grep -Fxq 'gtk-theme-name=Breeze' "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+pass
+
+fixture 'uninstall protects a persistent GTK choice and leaves prior GSettings values intact'
+theme="$XDG_DATA_HOME/themes/Orchis-Monochrome"
+export TEST_GSETTINGS="$case_root/gsettings-value" TEST_GSETTINGS_READ="$case_root/gsettings-read"
+cat > "$case_root/bin/gsettings" <<'STUB'
+#!/usr/bin/env bash
+if [[ $* != 'get org.gnome.desktop.interface gtk-theme' ]]; then
+    printf 'unexpected GSettings write\n' >> "$TEST_FORBIDDEN"
+    exit 100
+fi
+: > "$TEST_GSETTINGS_READ"
+cat "$TEST_GSETTINGS"
+STUB
+chmod +x "$case_root/bin/gsettings"
+printf "'Breeze'\n" > "$TEST_GSETTINGS"
+deploy
+[[ $(cat "$TEST_GSETTINGS") == "'Breeze'" ]]
+printf "'Orchis-Monochrome'\n" > "$TEST_GSETTINGS"
+remove --dry-run
+grep -Fq 'If GSettings selects Orchis-Monochrome' "$case_root/output"
+absent "$TEST_GSETTINGS_READ"
+expect_failure 'GSettings still selects Orchis-Monochrome' "$checkout/uninstall.sh"
+[[ $(cat "$TEST_GSETTINGS") == "'Orchis-Monochrome'" ]]
+same "$checkout/themes/Orchis-Monochrome/gtk-4.0/gtk.css" "$theme/gtk-4.0/gtk.css"
+same "$checkout/gtk-3.0/settings.ini" "$XDG_CONFIG_HOME/gtk-3.0/settings.ini"
+printf "'Breeze'\n" > "$TEST_GSETTINGS"
+printf '# edited\n' >> "$XDG_CONFIG_HOME/gtk-3.0/settings.ini"
+expect_failure 'remaining GTK selection' "$checkout/uninstall.sh"
+grep -Fxq '# edited' "$XDG_CONFIG_HOME/gtk-3.0/settings.ini"
+absent "$theme/gtk-4.0/gtk.css"
+[[ $(cat "$TEST_GSETTINGS") == "'Breeze'" ]]
+pass
+
+fixture 'updates a pre-GTK rice-manifest-1 and rejects traversing retired theme paths'
+mkdir -p "$state/backups/.transaction.1234567890/config/kitty" "$XDG_CONFIG_HOME/kitty"
+chmod 700 "$state"
+cp "$checkout/kitty/kitty.conf" "$XDG_CONFIG_HOME/kitty/kitty.conf"
+saved="$state/backups/.transaction.1234567890/config/kitty/kitty.conf"
+printf 'original legacy kitty settings\n' > "$saved"
+{
+    printf '%s\0' rice-manifest-1 user "$XDG_CONFIG_HOME" "$XDG_DATA_HOME/$PROJECT"
+    deployed=$(sha256sum < "$XDG_CONFIG_HOME/kitty/kitty.conf")
+    original=$(sha256sum < "$saved")
+    printf '%s\0' config/kitty/kitty.conf "${deployed%% *}:$(stat -c '%a' "$XDG_CONFIG_HOME/kitty/kitty.conf")" \
+        .transaction.1234567890 "${original%% *}:$(stat -c '%a' "$saved")"
+} > "$case_root/body"
+checksum=$(sha256sum < "$case_root/body")
+{ printf '%s\n' "${checksum%% *}"; cat "$case_root/body"; } > "$manifest"
+deploy
+theme="$XDG_DATA_HOME/themes/Orchis-Monochrome"
+same "$checkout/themes/Orchis-Monochrome/index.theme" "$theme/index.theme"
+cp "$manifest" "$case_root/valid"
+tail -n +2 "$manifest" > "$case_root/body"
+printf '%s\0' 'data/themes/Orchis-Monochrome/../MyTheme/index.theme' "${deployed%% *}:644" '' '' >> "$case_root/body"
+checksum=$(sha256sum < "$case_root/body")
+{ printf '%s\n' "${checksum%% *}"; cat "$case_root/body"; } > "$manifest"
+expect_failure 'Unknown or duplicate manifest path' "$checkout/uninstall.sh"
+cp "$case_root/valid" "$manifest"
+remove
+same "$saved" "$XDG_CONFIG_HOME/kitty/kitty.conf"
+absent "$theme/index.theme"
+pass
 
 printf 'All %d scenarios passed.\n' "$passed"

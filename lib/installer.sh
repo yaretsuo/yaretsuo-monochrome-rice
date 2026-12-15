@@ -2,6 +2,8 @@
 # Shared deployment engine for install.sh and uninstall.sh.
 PROJECT=yaretsuo-monochrome-rice
 FORMAT=rice-manifest-1
+GTK_THEME_NAME=Orchis-Monochrome
+GTK_THEME_ID=data/themes/$GTK_THEME_NAME
 declare -a FILES=() ACTIONS=() APPLIED=() CREATED_DIRS=()
 declare -A SOURCE=() DEST=() INSTALLED=() BACKUP_SET=() BACKUP_SUM=()
 declare -A BEFORE=() AFTER=() OWNED_BY_PACKAGE=()
@@ -105,19 +107,23 @@ make_dirs() {
     fi
 }
 
+valid_id() {
+    [[ $1 =~ ^[a-z]+/([A-Za-z0-9_.@-]+/)*[A-Za-z0-9_.@-]+$ && /$1/ != */../* && /$1/ != */./* ]]
+}
+
 register_file() {
     local id=$1 src=$2 target=$3
-    [[ $id =~ ^[a-z]+/([A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+$ && /$id/ != */../* && /$id/ != */./* ]] ||
-        die "Unsupported inventory path: $id"
+    valid_id "$id" || die "Unsupported inventory path: $id"
     [[ $target != "$REPO_ROOT/"* && $target != "$STATE/"* && $STATE != "$target/"* ]] ||
         die "Destination overlaps the checkout or installer state: $target"
     FILES+=("$id")
-    SOURCE[$id]=$REPO_ROOT/$src
+    if [[ -n $src ]]; then SOURCE[$id]=$REPO_ROOT/$src; fi
     DEST[$id]=$target
 }
 
 inventory() {
-    local file
+    local file relative theme_source=$REPO_ROOT/themes/$GTK_THEME_NAME
+    local -a theme_entries
     if [[ $SCOPE == system ]]; then
         for file in yaretsuo-monochrome-theme/Main.qml yaretsuo-monochrome-theme/theme.conf; do
             register_file "system/$file" "$file" "/usr/share/sddm/themes/$file"
@@ -126,7 +132,8 @@ inventory() {
         return
     fi
 
-    for file in fastfetch/config.jsonc hypr/hyprland.lua hypr/scripts/wallpaper.sh kitty/kitty.conf mako/config \
+    for file in fastfetch/config.jsonc gtk-3.0/settings.ini gtk-4.0/settings.ini \
+        hypr/hyprland.lua hypr/scripts/wallpaper.sh kitty/kitty.conf mako/config \
         mpv/mpv.conf mpv/scripts/modernx.lua mpv/fonts/Material-Design-Iconic-Font.ttf \
         qt5ct/qt5ct.conf qt5ct/colors/Blackout.conf qt6ct/qt6ct.conf qt6ct/colors/Blackout.conf \
         rofi/config.rasi rofi/theme.rasi swayimg/init.lua waybar/config waybar/style.css \
@@ -143,6 +150,19 @@ inventory() {
         file=${file#"$REPO_ROOT/"}
         register_file "data/icons/$file" "$file" "$DATA/icons/$file"
     done
+    if [[ $OPERATION == install ]]; then
+        safe_dir_path "$theme_source" && [[ -f $theme_source/index.theme &&
+            -f $theme_source/gtk-3.0/gtk.css && -f $theme_source/gtk-4.0/gtk.css ]] ||
+            die "Missing or unsafe bundled GTK theme: $theme_source"
+        mapfile -d '' -t theme_entries < <(shopt -s globstar dotglob nullglob; printf '%s\0' "$theme_source"/**)
+        for file in "${theme_entries[@]}"; do
+            [[ ! -L $file ]] || die "Unexpected symlink in bundled GTK theme: $file"
+            [[ -d $file ]] && continue
+            [[ -f $file ]] || die "Not a regular theme file: $file"
+            relative=${file#"$theme_source/"}
+            register_file "$GTK_THEME_ID/$relative" "${file#"$REPO_ROOT/"}" "$GTK_THEME_PATH/$relative"
+        done
+    fi
 }
 
 digest() {
@@ -190,7 +210,12 @@ load_manifest() {
         deployed=${entries[index+1]}
         set=${entries[index+2]}
         saved=${entries[index+3]}
-        [[ $id =~ ^[a-z]+/[A-Za-z0-9_./-]+$ ]] || die 'Invalid manifest path.'
+        [[ $id =~ ^[a-z]+/[A-Za-z0-9_.@/-]+$ ]] || die 'Invalid manifest path.'
+        # Older theme files may be absent from this checkout. Only admit
+        # canonical paths inside the single bundled theme's data directory.
+        if [[ $SCOPE == user && $id == "$GTK_THEME_ID/"* && ! ${DEST[$id]+yes} ]] && valid_id "$id"; then
+            register_file "$id" '' "$GTK_THEME_PATH/${id#"$GTK_THEME_ID/"}"
+        fi
         [[ ${DEST[$id]+yes} && ! ${INSTALLED[$id]+yes} ]] || die "Unknown or duplicate manifest path: $id"
         valid_signature "$deployed" || die "Invalid installed signature: $id"
         if [[ -n $set || -n $saved ]]; then
@@ -279,7 +304,7 @@ package_ownership() {
 }
 
 plan() {
-    local id target current desired conflicts=0 existing_parent
+    local id target current desired conflicts=0 existing_parent installing
     for id in "${FILES[@]}"; do
         if [[ $OPERATION == uninstall && ! ${INSTALLED[$id]+yes} ]]; then continue; fi
         target=${DEST[$id]}
@@ -295,7 +320,9 @@ plan() {
             conflicts=1
             continue
         fi
-        if [[ $OPERATION == install ]]; then
+        installing=0
+        if [[ $OPERATION == install && ${SOURCE[$id]+yes} ]]; then
+            installing=1
             if [[ ! -f ${SOURCE[$id]} || -L ${SOURCE[$id]} ]] || ! safe_dir_path "${SOURCE[$id]%/*}"; then
                 die "Missing or unsafe source file: ${SOURCE[$id]}"
             fi
@@ -325,9 +352,9 @@ plan() {
         BEFORE[$id]=$current
         AFTER[$id]=$desired
         ACTIONS+=("$id")
-        if [[ $OPERATION == install && -n $current && ! ${INSTALLED[$id]+yes} ]]; then
+        if (( installing )) && [[ -n $current && ! ${INSTALLED[$id]+yes} ]]; then
             printf 'Back up and install %q\n' "$target"
-        elif [[ $OPERATION == install ]]; then
+        elif (( installing )); then
             printf 'Install %q\n' "$target"
         elif [[ -n $desired ]]; then
             printf 'Restore %q\n' "$target"
@@ -341,6 +368,32 @@ plan() {
     CONFLICTS=$conflicts
 }
 
+check_gtk_removal() {
+    local id target selected
+    [[ $SCOPE == user && $OPERATION == uninstall ]] || return 0
+    [[ ${AFTER[$GTK_THEME_ID/gtk-3.0/gtk.css]-keep} == '' ||
+       ${AFTER[$GTK_THEME_ID/gtk-4.0/gtk.css]-keep} == '' ]] || return 0
+    # Even a GSettings read can create dconf files in the runtime directory.
+    if (( DRY_RUN )) ||
+        ! selected=$(XDG_CONFIG_HOME="$CONFIG" gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null); then
+        printf 'If GSettings selects %s, switch to another GTK theme before uninstalling.\n' "$GTK_THEME_NAME"
+    elif [[ $selected == "'$GTK_THEME_NAME'" ]]; then
+        die "GSettings still selects $GTK_THEME_NAME. Select another GTK theme before uninstalling."
+    fi
+    for id in config/gtk-3.0/settings.ini config/gtk-4.0/settings.ini config/hypr/hyprland.lua; do
+        target=${DEST[$id]}
+        if [[ ${AFTER[$id]+yes} ]]; then
+            [[ -n ${AFTER[$id]} ]] || continue
+            target=$STATE/backups/${BACKUP_SET[$id]}/$id
+        fi
+        if safe_file_path "$target" && [[ -f $target ]] && grep -Fq -- "$GTK_THEME_NAME" "$target"; then
+            printf 'Warning: remaining GTK selection in %q references %s. Select an installed theme.\n' \
+                "${DEST[$id]}" "$GTK_THEME_NAME" >&2
+        fi
+    done
+    printf 'Restart Hyprland and GTK apps after removal to load the restored settings.\n'
+}
+
 journal() {
     printf '%(%FT%T%z)T %s %s %q\n' -1 "$OPERATION" "$1" "${2-}" >> "$STATE/journal.log"
 }
@@ -352,7 +405,8 @@ stage() {
 }
 
 apply() {
-    local id=$1 target=${DEST[$1]} current='' backup action
+    local id=$1 target=${DEST[$1]} current='' backup action installing=0
+    if [[ $OPERATION == install && ${SOURCE[$id]+yes} ]]; then installing=1; fi
     safe_file_path "$target" || die "Unsafe destination: $target"
     if [[ -f $target ]]; then current=$(signature "$target"); fi
     [[ $current == "${BEFORE[$id]}" ]] || die "Destination changed since preflight: $target"
@@ -366,7 +420,7 @@ apply() {
         [[ $(signature "$TRANSACTION/before/$id") == "$current" ]] ||
             die "Destination changed while saving rollback data: $target"
     fi
-    if [[ $OPERATION == install && -n $current && ! ${INSTALLED[$id]+yes} ]]; then
+    if (( installing )) && [[ -n $current && ! ${INSTALLED[$id]+yes} ]]; then
         BACKUP_SET[$id]=${TRANSACTION##*/}
         BACKUP_SUM[$id]=$current
         if [[ -z $BACKUP_DIRECTORY ]]; then
@@ -382,7 +436,7 @@ apply() {
     if [[ -n ${AFTER[$id]} ]]; then
         make_dirs "${target%/*}" 1
         stage "$target"
-        if [[ $OPERATION == install ]]; then
+        if (( installing )); then
             render "$id" > "$STAGED"
             chmod "$(installed_mode "$id")" -- "$STAGED"
         else
@@ -390,7 +444,7 @@ apply() {
         fi
         [[ $(signature "$STAGED") == "${AFTER[$id]}" ]] || die "Staged file changed unexpectedly: $target"
     fi
-    if [[ $OPERATION == install ]]; then
+    if (( installing )); then
         action=installing
     elif [[ -n ${AFTER[$id]} ]]; then
         action=restoring
@@ -409,7 +463,7 @@ apply() {
     else
         rm -- "$target"
     fi
-    if [[ $OPERATION == install ]]; then
+    if (( installing )); then
         INSTALLED[$id]=${AFTER[$id]}
     else
         unset 'INSTALLED[$id]'
@@ -477,6 +531,7 @@ deploy() {
     load_manifest
     if [[ $SCOPE == system ]]; then package_ownership; fi
     plan
+    check_gtk_removal
     if (( ! DRY_RUN && ${#ACTIONS[@]} > 0 )); then
         safe_file_path "$STATE/journal.log" || die 'Unsafe journal path.'
         safe_dir_path "$STATE/backups" || die 'Unsafe backup directory.'
@@ -554,6 +609,7 @@ main() {
         IFS= read -r -d '' STATE < <(absolute_base "${XDG_STATE_HOME:-}" "$HOME/.local/state") ||
             die 'Unsafe XDG_STATE_HOME path.'
         [[ $CONFIG != / && $DATA != / && $STATE != / ]] || die 'XDG roots may not be the filesystem root.'
+        GTK_THEME_PATH=$DATA/themes/$GTK_THEME_NAME
         DATA=$DATA/$PROJECT
         STATE=$STATE/$PROJECT
     fi
