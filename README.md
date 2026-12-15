@@ -4,7 +4,7 @@ A minimalist, black-and-white Hyprland setup for Arch Linux with a CLI-first wor
 
 ![Hyprland desktop with Waybar and the Earth wallpaper](screenshots/desktop.png)
 
-[Installation](#installation) · [Uninstallation](#uninstallation)
+[Installation](#installation) · [Optional Firefox configuration](#optional-firefox-configuration) · [Uninstallation](#uninstallation)
 
 ## Installation
 
@@ -110,6 +110,27 @@ Use `sddm-greeter-qt6` for the Qt 6 preview when that binary is available. To in
 ### Firefox theme
 
 Optional animated [Dark space theme](https://addons.mozilla.org/en-US/firefox/addon/nicothin-space/) for Firefox.
+
+## Optional Firefox configuration
+
+If you already use Firefox, you can apply these preferences manually to the profile of your choice. [Firefox preferences](firefox/user.js)
+
+### Manual installation
+
+1. In Firefox, visit `about:profiles` and open the **Root Directory** for the profile marked as currently in use. [Mozilla's profile guide](https://support.mozilla.org/en-US/kb/profile-manager-create-remove-switch-firefox-profiles)
+2. Quit Firefox completely. If the profile already has a `user.js`, back it up before merging or replacing it.
+3. Copy `firefox/user.js` from this checkout into the profile's **Root Directory** as `user.js`, alongside `prefs.js`. If you want to keep existing preferences from your backup, merge them into this file and keep one entry per preference.
+4. Reopen Firefox. It applies the preferences from `user.js` each time that profile starts. [Mozilla's guide to profile files](https://support.mozilla.org/en-US/kb/profiles-where-firefox-stores-user-data)
+
+### What it changes
+
+- **Privacy and security.** Uses Standard Enhanced Tracking Protection, enables HTTPS-Only Mode and Global Privacy Control, and blocks notification and WebXR permissions by default. Disables telemetry and usage reporting, studies, Nimbus rollouts, and Firefox IP Protection.
+- **Interface.** Sets a solid black new-tab background and hides the Firefox logo, search box, shortcuts, sponsored content, stories, highlights, and widgets including weather. Hides the bookmarks toolbar and starts with the sidebar closed. The sidebar is configured with open tabs, bookmarks, history, synced tabs, and passwords. Disables Firefox recommendations, address-bar search suggestions, and sponsored and non-sponsored Firefox Suggest results.
+- **Usability.** Suppresses automatic translation prompts and blocks AI enhancements, which may affect translations. Disables the AI chatbot, password-saving prompts, and address and credit-card autofill. Hides the video Picture-in-Picture button and fullscreen warning, allows media autoplay by default, and disables Firefox account integration and Sync.
+
+### Removal
+
+Quit Firefox and remove the copied `user.js` from the profile directory. If you backed up an earlier `user.js`, you can restore it here. Removing `user.js` does not automatically reset previously applied preferences. After reopening Firefox, use `about:config` to reset the entries you want to return to Firefox defaults. [Mozilla's guide to resetting preferences](https://support.mozilla.org/en-US/kb/about-config-editor-firefox)
 
 ## Installer options
 
